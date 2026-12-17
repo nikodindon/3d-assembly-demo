@@ -34,6 +34,20 @@ h1 { font-size: 1.25rem; margin-bottom: 4px; }
 
 .subtitle { color: var(--muted); font-size: 0.8rem; margin-bottom: 18px; }
 
+.nav-link {
+  display: block;
+  margin: -10px 0 18px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.85rem;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.nav-link:hover { background: rgba(59, 130, 246, 0.12); border-color: var(--accent); }
+
 h2 {
   font-size: 0.72rem;
   text-transform: uppercase;

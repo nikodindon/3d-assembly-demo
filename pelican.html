@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pélican à vélo — Côte sauvage</title>
+  <style>
+    :root {
+      --glass: rgba(12, 18, 28, 0.72);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #eef3fa;
+      --muted: #93a1b5;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+    .panel {
+      position: fixed;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    #title { top: 18px; left: 18px; padding: 14px 18px; max-width: 300px; }
+    #title h1 { font-size: 1.05rem; font-weight: 700; }
+    #title p { font-size: 0.75rem; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+
+    #controls {
+      bottom: 18px; left: 50%; transform: translateX(-50%);
+      padding: 12px 16px;
+      display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: center;
+      max-width: min(92vw, 860px);
+    }
+    .ctl { display: flex; flex-direction: column; gap: 5px; min-width: 120px; }
+    .ctl label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .ctl .row { display: flex; align-items: center; gap: 8px; }
+    input[type="range"] { width: 130px; accent-color: var(--accent); }
+    #hour-value { font-size: 0.78rem; min-width: 42px; color: var(--text); font-variant-numeric: tabular-nums; }
+    .check { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--muted); cursor: pointer; }
+
+    .cam-group { display: flex; gap: 5px; }
+    button {
+      padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06); color: var(--text);
+      font-size: 0.75rem; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.13); }
+    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.fun { font-size: 0.85rem; }
+
+    #hint { bottom: 18px; right: 18px; padding: 10px 14px; font-size: 0.72rem; color: var(--muted); line-height: 1.6; }
+    #hint a { color: var(--accent); text-decoration: none; }
+
+    @media (max-width: 720px) {
+      #title { display: none; }
+      #hint { display: none; }
+      input[type="range"] { width: 90px; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="title" class="panel">
+    <h1>🦩 Pélican à vélo</h1>
+    <p>Balade côtière animée — pédalage procédural, cycle jour/nuit, mer vivante.</p>
+  </div>
+
+  <div id="controls" class="panel">
+    <div class="ctl">
+      <label for="speed-range">Vitesse</label>
+      <div class="row">
+        <input id="speed-range" type="range" min="0" max="10" step="0.5" value="4.5" />
+      </div>
+    </div>
+    <div class="ctl">
+      <label for="hour-range">Heure</label>
+      <div class="row">
+        <input id="hour-range" type="range" min="0" max="24" step="0.1" value="15.5" />
+        <span id="hour-value">15h30</span>
+      </div>
+      <label class="check"><input id="auto-cycle" type="checkbox" /> Cycle automatique</label>
+    </div>
+    <div class="ctl">
+      <label>Caméra</label>
+      <div class="cam-group">
+        <button class="cam-btn active" data-mode="follow">Suivi</button>
+        <button class="cam-btn" data-mode="side">Bord</button>
+        <button class="cam-btn" data-mode="cine">Cinéma</button>
+        <button class="cam-btn" data-mode="free">Libre</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label>Interactions</label>
+      <div class="cam-group">
+        <button id="btn-squawk" class="fun">🦜 Squawk</button>
+        <button id="btn-bell" class="fun">🔔 Sonnette</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint" class="panel">
+    Cliquez sur le pélican pour le faire crier · ↑/↓ pour la vitesse<br />
+    <a href="index.html">← Retour à la démo d'assemblage</a>
+  </div>
+
+  <script type="module" src="pelican.js"></script>
+</body>
+</html>
