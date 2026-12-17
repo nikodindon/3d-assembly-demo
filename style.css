@@ -1,0 +1,112 @@
+:root {
+  --bg: #10141c;
+  --panel-bg: rgba(16, 20, 28, 0.92);
+  --border: #2a3242;
+  --text: #d7dee9;
+  --muted: #8a94a6;
+  --accent: #3b82f6;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+#app { display: flex; height: 100vh; }
+
+#scene { flex: 1; display: block; outline: none; }
+
+#panel {
+  width: 300px;
+  padding: 20px;
+  background: var(--panel-bg);
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+  backdrop-filter: blur(6px);
+}
+
+h1 { font-size: 1.25rem; margin-bottom: 4px; }
+
+.subtitle { color: var(--muted); font-size: 0.8rem; margin-bottom: 18px; }
+
+h2 {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 18px 0 8px;
+}
+
+#parts-list { list-style: none; }
+
+#parts-list li {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+#parts-list li:hover { background: rgba(255, 255, 255, 0.05); }
+
+#parts-list li.selected {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: var(--accent);
+}
+
+.buttons { display: flex; gap: 8px; margin-bottom: 12px; }
+
+button {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+button:hover { background: rgba(255, 255, 255, 0.07); }
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button.primary:hover { background: #2f6fed; }
+
+label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+#part-info {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+#part-info.empty { color: var(--muted); font-style: italic; border-style: dashed; }
+
+#part-info strong { display: block; margin-bottom: 4px; color: #fff; }
+
+footer {
+  margin-top: 22px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+@media (max-width: 720px) {
+  #app { flex-direction: column; }
+  #panel { width: 100%; height: 45vh; border-left: none; border-top: 1px solid var(--border); }
+}

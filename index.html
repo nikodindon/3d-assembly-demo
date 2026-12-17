@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Assembly Demo</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene"></canvas>
+    <aside id="panel">
+      <h1>3D Assembly Demo</h1>
+      <p class="subtitle">Démonstration interactive d'assemblage 3D</p>
+
+      <section>
+        <h2>Pièces</h2>
+        <ul id="parts-list"></ul>
+      </section>
+
+      <section>
+        <h2>Assemblage</h2>
+        <div class="buttons">
+          <button id="btn-assemble" class="primary">Assembler</button>
+          <button id="btn-explode">Éclater</button>
+        </div>
+        <label for="explode-slider">Facteur d'éclatement</label>
+        <input id="explode-slider" type="range" min="0" max="100" value="35" />
+      </section>
+
+      <section>
+        <h2>Pièce sélectionnée</h2>
+        <div id="part-info" class="empty">Cliquez sur une pièce dans la scène</div>
+      </section>
+
+      <footer>
+        Glisser : orbiter · Molette : zoom · Clic droit : déplacer
+      </footer>
+    </aside>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
