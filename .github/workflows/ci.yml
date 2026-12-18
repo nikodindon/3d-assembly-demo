@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check main.js
+          node --check pelican.js
+      - name: Verify static demo
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          sleep 1
+          curl --fail --silent --show-error http://127.0.0.1:8000/pelican.html --output /tmp/pelican.html
+          curl --fail --silent --show-error http://127.0.0.1:8000/pelican.js --output /tmp/pelican.js
+          grep -q 'pelican.js' /tmp/pelican.html
+          grep -q 'updatePelican' /tmp/pelican.js
