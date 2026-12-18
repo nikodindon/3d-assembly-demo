@@ -195,8 +195,8 @@ const seaMat = new THREE.ShaderMaterial({
       vec3 shallow = vec3(0.10, 0.42, 0.55);
       vec3 col = mix(shallow, deep, smoothstep(6.0, 22.0, vW.z));
       float band = sin(vW.x * 2.1 - uTime * 2.2 + sin(vW.z * 3.0 + uTime) * 1.4);
-      float foam = smoothstep(5.9, 5.0, vW.z) * (0.55 + 0.45 * band);
-      foam = max(foam, smoothstep(0.86, 1.0, band) * smoothstep(20.0, 6.0, vW.z) * 0.5);
+      float foam = (1.0 - smoothstep(5.0, 5.9, vW.z)) * (0.55 + 0.45 * band);
+      foam = max(foam, smoothstep(0.86, 1.0, band) * (1.0 - smoothstep(6.0, 20.0, vW.z)) * 0.5);
       col = mix(col, vec3(0.93, 0.97, 1.0), clamp(foam, 0.0, 1.0));
       vec3 viewDir = normalize(cameraPosition - vW);
       vec3 halfV = normalize(viewDir + normalize(uSunDir));
@@ -487,11 +487,13 @@ steer.add(tube(P(0, -0.08, 0), P(0, 0.15, 0), 0.032, MAT.frame));
 steer.add(tube(P(0, 0.15, 0), P(0.1, 0.24, 0), 0.026, MAT.metal));
 const bar = tube(P(0.1, 0.24, -0.22), P(0.1, 0.24, 0.22), 0.022, MAT.metal);
 steer.add(bar);
+const handleGrips = {};
 for (const s of [-1, 1]) {
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.09, 8), MAT.black);
   grip.rotation.x = Math.PI / 2;
   grip.position.set(0.1, 0.24, s * 0.19);
   steer.add(grip);
+  handleGrips[s === -1 ? 'L' : 'R'] = grip;
 }
 steer.add(tube(P(0, -0.08, 0), P(0.1, WHEEL_Y - 0.9, 0), 0.02, MAT.metal));
 
@@ -588,7 +590,7 @@ bellMesh.position.set(0.06, 0.29, 0.08);
 steer.add(bellMesh);
 
 const pelican = new THREE.Group();
-scene.add(pelican);
+bike.add(pelican);
 const bodyGroup = new THREE.Group();
 pelican.add(bodyGroup);
 
@@ -626,12 +628,12 @@ const NECK_N = 6;
 const neckSpheres = [];
 for (let i = 0; i < NECK_N; i++) {
   const r = 0.1 - i * 0.005;
-  const s = addMesh(bodyGroup, new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), MAT.white), i === 0);
+  const s = addMesh(scene, new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), MAT.white), i === 0);
   neckSpheres.push(s);
 }
 
 const headGroup = new THREE.Group();
-bodyGroup.add(headGroup);
+scene.add(headGroup);
 const skull = addMesh(headGroup, new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), MAT.white), true);
 skull.scale.set(1.1, 0.95, 0.92);
 
@@ -851,14 +853,23 @@ const kneeL = new THREE.Vector3();
 const kneeR = new THREE.Vector3();
 const elbowL = new THREE.Vector3();
 const elbowR = new THREE.Vector3();
-const _shW = new THREE.Vector3();
 const lookTarget = new THREE.Vector3(0.6, 1.2, 0);
 const poleLeg = new THREE.Vector3(1, 0.1, 0).normalize();
 const poleWingL = new THREE.Vector3(0.25, -1, -0.9).normalize();
 const poleWingR = new THREE.Vector3(0.25, -1, 0.9).normalize();
 const sunDir = new THREE.Vector3();
-const gripLocalL = new THREE.Vector3(0.1, 0.24, -0.18);
-const gripLocalR = new THREE.Vector3(0.1, 0.24, 0.18);
+const neckBase = new THREE.Vector3();
+const neckControl = new THREE.Vector3();
+const headWorld = new THREE.Vector3();
+const shoulderWorld = new THREE.Vector3();
+const hipWorld = new THREE.Vector3();
+const ankleWorld = new THREE.Vector3();
+const footOffset = new THREE.Vector3();
+const wingDirection = new THREE.Vector3();
+const featherNormal = new THREE.Vector3();
+const featherDirection = new THREE.Vector3();
+const gripWorld = { L: new THREE.Vector3(), R: new THREE.Vector3() };
+const pedalWorld = { L: new THREE.Vector3(), R: new THREE.Vector3() };
 
 const clock = new THREE.Clock();
 let crankAngle = 0;
@@ -927,7 +938,7 @@ function updatePelican(dt, v, speedNorm) {
   const bob = Math.sin(crankAngle * 2) * 0.018 * (0.3 + speedNorm);
   bodyGroup.position.y = bob;
   bodyGroup.rotation.z = Math.sin(crankAngle * 2 + 0.6) * 0.03 * (0.3 + speedNorm) - speedNorm * 0.06;
-  bodyGroup.updateWorldMatrix(true, false);
+  bike.updateWorldMatrix(true, true);
 
   state.squawkT = Math.max(0, state.squawkT - dt / 0.9);
   state.bellT = Math.max(0, state.bellT - dt / 0.6);
@@ -940,9 +951,9 @@ function updatePelican(dt, v, speedNorm) {
   const swayY = Math.sin(elapsed * 3.4) * 0.025 + open * 0.26;
   const swayZ = Math.sin(elapsed * 2.0) * 0.025;
 
-  const base = _v1.set(0.28, 1.5, 0).applyMatrix4(bodyGroup.matrixWorld);
-  const ctrl = _v2.set(0.5, 1.95, 0).applyMatrix4(bodyGroup.matrixWorld);
-  const headW = _v3.set(0.62 + swayX * 0.4, 1.86 + swayY, swayZ).applyMatrix4(bodyGroup.matrixWorld);
+  const base = neckBase.set(0.28, 1.5, 0).applyMatrix4(bodyGroup.matrixWorld);
+  const ctrl = neckControl.set(0.5, 1.95, 0).applyMatrix4(bodyGroup.matrixWorld);
+  const headW = headWorld.set(0.62 + swayX * 0.4, 1.86 + swayY, swayZ).applyMatrix4(bodyGroup.matrixWorld);
 
   for (let i = 0; i < NECK_N; i++) {
     const t = (i + 1) / (NECK_N + 1);
@@ -959,43 +970,45 @@ function updatePelican(dt, v, speedNorm) {
   headGroup.rotation.y = swayZ * 0.6;
   tail.rotation.y = Math.sin(crankAngle * 2 + 1.2) * 0.1 * (0.3 + speedNorm);
 
-  const gripL = gripLocalL.clone().applyMatrix4(steer.matrixWorld);
-  const gripR = gripLocalR.clone().applyMatrix4(steer.matrixWorld);
+  handleGrips.L.getWorldPosition(gripWorld.L);
+  handleGrips.R.getWorldPosition(gripWorld.R);
 
   for (const wing of [wingL, wingR]) {
-    const shoulder = _shW.set(0.06, 1.44, wing.side * 0.22).applyMatrix4(bodyGroup.matrixWorld);
-    const grip = wing.side === -1 ? gripL : gripR;
+    const side = wing.side === -1 ? 'L' : 'R';
+    const shoulder = shoulderWorld.set(0.06, 1.44, wing.side * 0.22).applyMatrix4(bodyGroup.matrixWorld);
+    const grip = gripWorld[side];
     const pole = wing.side === -1 ? poleWingL : poleWingR;
     const elbow = wing.side === -1 ? elbowL : elbowR;
     solveIK(shoulder, grip, WING_L1, WING_L2, pole, elbow);
     setBone(wing.upper, shoulder, elbow);
     wing.fluff.position.copy(shoulder);
     setBone(wing.fore, elbow, grip);
-    _v2.subVectors(elbow, shoulder).normalize();
-    const n = _v3.crossVectors(_v2, pole).normalize();
-    const fdir = _v1.subVectors(grip, elbow).normalize().multiplyScalar(-1);
+    wingDirection.subVectors(elbow, shoulder).normalize();
+    featherNormal.crossVectors(wingDirection, pole).normalize();
+    featherDirection.subVectors(grip, elbow).normalize().multiplyScalar(-1);
     wing.feathers.forEach((f, i) => {
       const a = (i - 1) * 0.45;
-      const fd = fdir.clone().applyAxisAngle(n, a).normalize();
+      const fd = featherDirection.clone().applyAxisAngle(featherNormal, a).normalize();
       f.position.copy(grip).addScaledVector(fd, 0.13);
       f.quaternion.setFromUnitVectors(XPLUS, fd);
     });
   }
 
   for (const leg of [legL, legR]) {
-    const hip = _v1.set(HIP_L.x, HIP_L.y, leg.s * 0.12).applyMatrix4(bodyGroup.matrixWorld);
-    const ang = crankAngle + (leg.s === 1 ? 0 : Math.PI);
-    const pedal = _v2.set(BB.x + Math.cos(ang) * CRANK_R, BB.y + Math.sin(ang) * CRANK_R, leg.s * 0.16);
-    const ankle = _v3.set(pedal.x - 0.03, pedal.y + 0.05, pedal.z);
+    const side = leg.s === -1 ? 'L' : 'R';
+    const hip = hipWorld.set(HIP_L.x, HIP_L.y, leg.s * 0.12).applyMatrix4(bodyGroup.matrixWorld);
+    const pedal = pedalWorld[side];
+    pedals[side].pg.getWorldPosition(pedal);
+    pedals[side].pg.getWorldQuaternion(leg.foot.quaternion);
+    const ankle = ankleWorld.copy(pedal).add(footOffset.set(0, 0.09, 0).applyQuaternion(leg.foot.quaternion));
     const knee = leg.s === -1 ? kneeL : kneeR;
     solveIK(hip, ankle, LEG_L1, LEG_L2, poleLeg, knee);
     setBone(leg.thigh, hip, knee);
     setBone(leg.shin, knee, ankle);
-    leg.foot.position.set(pedal.x + 0.03, pedal.y + 0.02, pedal.z);
-    leg.foot.rotation.set(0, 0, 0);
+    leg.foot.position.copy(pedal).add(footOffset.set(0, 0.025, 0).applyQuaternion(leg.foot.quaternion));
   }
 
-  return { gripL, gripR };
+  return { gripL: gripWorld.L, gripR: gripWorld.R };
 }
 
 function updateSpray(dt, v) {
